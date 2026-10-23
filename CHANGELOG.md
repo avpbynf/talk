@@ -5,6 +5,17 @@ All notable changes to this project are documented in this file.
 Based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixes
+
+- (recording) Linux ducking follows more audio servers, and the slider text says what it keeps
+
+On Linux, ducking now finds the output sink across more PipeWire and PulseAudio setups, including
+those where the default sink has to be resolved by name and those that report levels above 100
+percent. The settings wording now states the slider keeps a share of the current volume, so "85%"
+is read as "keep 85%" and not "remove 85%".
+
 ## [0.13.0] - 2026-10-27
 
 ### Features
