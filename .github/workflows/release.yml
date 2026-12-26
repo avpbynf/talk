@@ -29,7 +29,7 @@ jobs:
       CARGO_TARGET_DIR: D:\t
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # The tag names the release, the configuration names what the application says
       # it is, and latest.json carries the second one. A tag ahead of the file would
@@ -82,9 +82,21 @@ jobs:
       # cl.exe and the Windows SDK are installed on the runner but are not on PATH.
       # This is what scripts/vcenv.bat does locally.
       - name: Load the MSVC environment
-        uses: ilammy/msvc-dev-cmd@v1
-        with:
-          arch: x64
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vs) { throw "no Visual Studio with the C++ tools on this runner" }
+          $lines = cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" >nul && set"
+          if ($LASTEXITCODE -ne 0) { throw "vcvars64.bat failed" }
+          # Only what the script set or changed is handed to the next steps.
+          foreach ($line in $lines) {
+            $name, $value = $line -split '=', 2
+            if ($name -and [Environment]::GetEnvironmentVariable($name) -cne $value) {
+              "$name=$value" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+            }
+          }
+          Write-Host "MSVC $(($lines -match '^VCToolsVersion=') -replace '^VCToolsVersion=')"
 
       # whisper.cpp is built by CMake, and .cargo/config.toml forces the Ninja
       # generator. CMake ships with the runner, Ninja does not.
@@ -159,7 +171,7 @@ jobs:
       # A manual run publishes nothing, so keep the installer reachable for testing.
       - name: Upload the installer as a build artifact
         if: ${{ !startsWith(github.ref, 'refs/tags/') }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: talk-installer
           path: D:\t\release\bundle\nsis\*.exe
@@ -178,7 +190,7 @@ jobs:
       CARGO_TARGET_DIR: /tmp/t
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Tauri's Linux dependencies plus the audio, keyboard and D-Bus headers, as
       # docs/building.md lists them. The distribution's Vulkan headers are too old for the
@@ -262,7 +274,7 @@ jobs:
       # A manual run publishes nothing, so keep the package reachable for testing.
       - name: Upload the package as a build artifact
         if: ${{ !startsWith(github.ref, 'refs/tags/') }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: talk-deb
           path: |
