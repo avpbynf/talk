@@ -71,6 +71,12 @@ const MARK_FAIL: &str = "<path d=\"M7 7l10 10M17 7L7 17\"/>";
 /// Talk's mark, the application icon itself.
 const LOGO: &str = include_str!("../../icons/app-icon.svg");
 
+/// The icon as inline markup. The file needs its xmlns to stand alone; HTML does not, and without
+/// it the page holds no URL at all, which is what the self-containment test asserts.
+fn inline_logo() -> String {
+    LOGO.replacen(" xmlns=\"http://www.w3.org/2000/svg\"", "", 1)
+}
+
 // The page cannot reach the application's assets, so the typeface travels inside it.
 const GEIST: &[u8] = include_bytes!("../../assets/fonts/geist-latin-wght-normal.woff2");
 
@@ -108,7 +114,7 @@ p{{margin:0;font-size:15px;color:var(--muted)}}\
 <h1>{title}</h1><p>{message}</p></main></body></html>",
         lang = if french { "fr" } else { "en" },
         face = font_face(GEIST),
-        logo = LOGO,
+        logo = inline_logo(),
         tone = tone,
         mark = mark,
         title = escape(text.title),
