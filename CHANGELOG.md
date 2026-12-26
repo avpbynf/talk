@@ -23,6 +23,11 @@ A working provider that took more than 3 seconds to list its models, as Mistral 
 unreachable. The check now waits up to 10 seconds for the answer. A server that does not accept the
 connection is still given up on after 3 seconds.
 
+- (installer) Talk starts on processors without AVX-512
+
+A release was tuned to the processor of the machine that happened to build it, and closed at launch
+on one that lacked its instructions. It now asks for AVX2 and nothing newer.
+
 ## [0.13.0] - 2026-10-27
 
 ### Features
