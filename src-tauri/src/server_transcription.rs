@@ -41,9 +41,17 @@ impl std::error::Error for ServerError {}
 
 /// What a connection test found out about the configured server
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "lowercase")]
+#[serde(rename_all = "snake_case")]
 pub enum ServerCheck {
+    /// No connection: a wrong name, a refused port, a firewall, no network
     Unreachable,
+    /// No connection within `CONNECT_TIMEOUT`, or no answer within `PROBE_TIMEOUT`
+    Timeout,
+    /// Something answers there, but it is no transcription server
+    NotFound,
+    RateLimited,
+    /// It answered with an error of its own, or with a proxy's error page
+    Failing,
     Unauthorized,
     Ok,
 }
@@ -52,27 +60,33 @@ pub enum ServerCheck {
 ///
 /// A 404 is either a Talk server released before the route existed, or a URL
 /// that points at no transcription server at all. Only the first answers
-/// `/health`, so `health` is the status of that route, asked after a 404. Anything
-/// else that is neither a success nor a refusal (a proxy error page, a server
-/// falling over) reads as unreachable.
+/// `/health`, so `health` is the status of that route, asked after a 404.
 pub fn classify_status(models: u16, health: Option<u16>) -> ServerCheck {
     match (models, health) {
         (200..=299, _) | (404, Some(200..=299)) => ServerCheck::Ok,
         (401 | 403, _) => ServerCheck::Unauthorized,
-        _ => ServerCheck::Unreachable,
+        (404, _) => ServerCheck::NotFound,
+        (429, _) => ServerCheck::RateLimited,
+        _ => ServerCheck::Failing,
     }
 }
 
-/// How long a server gets to accept a connection, and to answer the probe. One that
-/// has not answered in this long will not, and the dictation moves on.
+/// How long a server gets to accept a connection. One that has not in this long
+/// will not, and the dictation moves on.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(3);
+
+/// How long the probe waits for its answer once connected. A hosted provider can
+/// take several seconds to list its models and still transcribe, and a
+/// dictation waits far longer than this for its own answer.
+const PROBE_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// Ask the server for its models with the token, which is the cheapest route
 /// that sits behind the same check the transcription goes through. `/health`
 /// needs no token and so says nothing about whether dictating will work.
 pub async fn check_server(base_url: &str, token: Option<&str>) -> ServerCheck {
     let client = match reqwest::Client::builder()
-        .timeout(CONNECT_TIMEOUT)
+        .connect_timeout(CONNECT_TIMEOUT)
+        .timeout(PROBE_TIMEOUT)
         .build()
     {
         Ok(client) => client,
@@ -87,7 +101,14 @@ pub async fn check_server(base_url: &str, token: Option<&str>) -> ServerCheck {
 
     let models = match request.send().await {
         Ok(response) => response.status().as_u16(),
-        Err(_) => return ServerCheck::Unreachable,
+        Err(e) => {
+            eprintln!("Server check failed: {:?}", e);
+            return if e.is_timeout() {
+                ServerCheck::Timeout
+            } else {
+                ServerCheck::Unreachable
+            };
+        }
     };
     let health = if models == 404 {
         client
@@ -108,7 +129,11 @@ pub async fn check_server(base_url: &str, token: Option<&str>) -> ServerCheck {
 /// something else than the OpenAI list: the interface then falls back on the
 /// models it knows for that provider. Which of them transcribe is decided there.
 pub async fn list_models(base_url: &str, token: Option<&str>) -> Vec<String> {
-    let Ok(client) = reqwest::Client::builder().timeout(CONNECT_TIMEOUT).build() else {
+    let Ok(client) = reqwest::Client::builder()
+        .connect_timeout(CONNECT_TIMEOUT)
+        .timeout(PROBE_TIMEOUT)
+        .build()
+    else {
         return Vec::new();
     };
     let mut request = client.get(format!("{}/v1/models", normalize_base_url(base_url)));
@@ -699,9 +724,9 @@ mod tests {
 
     #[test]
     fn a_404_without_a_talk_health_route_is_a_wrong_url() {
-        assert_eq!(classify_status(404, Some(404)), ServerCheck::Unreachable);
-        assert_eq!(classify_status(404, Some(500)), ServerCheck::Unreachable);
-        assert_eq!(classify_status(404, None), ServerCheck::Unreachable);
+        assert_eq!(classify_status(404, Some(404)), ServerCheck::NotFound);
+        assert_eq!(classify_status(404, Some(500)), ServerCheck::NotFound);
+        assert_eq!(classify_status(404, None), ServerCheck::NotFound);
     }
 
     #[test]
@@ -717,10 +742,31 @@ mod tests {
     }
 
     #[test]
-    fn any_other_answer_is_unreachable() {
+    fn too_many_requests_is_a_limit_and_not_a_failure() {
+        assert_eq!(classify_status(429, None), ServerCheck::RateLimited);
+    }
+
+    #[test]
+    fn any_other_answer_is_a_failing_server() {
         for status in [301, 500, 502, 503] {
-            assert_eq!(classify_status(status, None), ServerCheck::Unreachable, "{}", status);
+            assert_eq!(classify_status(status, None), ServerCheck::Failing, "{}", status);
         }
+    }
+
+    #[tokio::test]
+    async fn a_refused_connection_is_unreachable() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        drop(listener);
+        assert_eq!(check_server(&url, None).await, ServerCheck::Unreachable);
+    }
+
+    #[tokio::test]
+    async fn a_server_that_accepts_and_says_nothing_times_out() {
+        // The system accepts the connection on the listener's behalf, and nobody answers it.
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        assert_eq!(check_server(&url, None).await, ServerCheck::Timeout);
     }
 
     #[test]
@@ -752,11 +798,15 @@ mod tests {
     }
 
     #[test]
-    fn the_states_reach_the_frontend_in_lower_case() {
+    fn the_states_reach_the_frontend_in_snake_case() {
         let json = |c: ServerCheck| serde_json::to_string(&c).unwrap();
         assert_eq!(json(ServerCheck::Ok), r#""ok""#);
         assert_eq!(json(ServerCheck::Unauthorized), r#""unauthorized""#);
         assert_eq!(json(ServerCheck::Unreachable), r#""unreachable""#);
+        assert_eq!(json(ServerCheck::Timeout), r#""timeout""#);
+        assert_eq!(json(ServerCheck::NotFound), r#""not_found""#);
+        assert_eq!(json(ServerCheck::RateLimited), r#""rate_limited""#);
+        assert_eq!(json(ServerCheck::Failing), r#""failing""#);
     }
 
     #[test]

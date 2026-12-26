@@ -40,6 +40,7 @@
       "noModel": "Aucun modèle",
       "loadingModel": "Modèle en chargement",
       "serverUnreachable": "Serveur injoignable",
+      "serverFailing": "Serveur en erreur",
       "tokenRefused": "Jeton refusé",
       "fallingBack": "Secours local",
       "noFallbackModel": "Aucun modèle de secours",
@@ -305,7 +306,11 @@
       "status": {
         "checking": "Vérification...",
         "connected": "Connecté",
-        "unavailable": "Injoignable",
+        "unavailable": "Connexion au serveur impossible",
+        "timeout": "Pas de réponse à temps",
+        "notFound": "Serveur joint, pas de transcription à cette adresse",
+        "rateLimited": "Serveur joint, trop de requêtes pour le moment",
+        "failing": "Serveur joint, mais il répond par une erreur",
         "notTested": "Non testé",
         "unauthorized": "Serveur joint, clé ou jeton refusé"
       },
@@ -831,7 +836,11 @@
       "status": {
         "checking": "Vérification...",
         "online": "Serveur connecté",
-        "offline": "Serveur injoignable",
+        "offline": "Connexion au serveur impossible",
+        "timeout": "Pas de réponse à temps",
+        "not_found": "Serveur joint, pas de transcription à cette adresse",
+        "rate_limited": "Serveur joint, trop de requêtes pour le moment",
+        "failing": "Serveur joint, mais il répond par une erreur",
         "unauthorized": "Serveur joint, jeton refusé",
         "unknown": "Pas encore vérifié"
       },

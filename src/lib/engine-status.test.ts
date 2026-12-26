@@ -45,6 +45,13 @@ describe("engineStatus", () => {
       expect(say({ ...server, serverStatus: "offline" })).toBe("fallingBack");
     });
 
+    it("tells a server that answers with an error from one that does not answer", () => {
+      expect(say({ ...server, serverStatus: "timeout", serverFallback: false })).toBe("serverUnreachable");
+      expect(say({ ...server, serverStatus: "rate_limited", serverFallback: false })).toBe("serverFailing");
+      expect(say({ ...server, serverStatus: "failing", currentModel: null })).toBe("serverFailing");
+      expect(say({ ...server, serverStatus: "timeout" })).toBe("fallingBack");
+    });
+
     it("keeps unreachable first when the fallback has no model either", () => {
       expect(say({ ...server, serverStatus: "offline", currentModel: null })).toBe("serverUnreachable");
       expect(say({ ...server, serverStatus: "offline", currentModel: null, isLoading: true })).toBe("serverUnreachable");

@@ -199,7 +199,7 @@ export function defaultState() {
     hasRemote: false,
     token: "",
     serverModel: "",
-    serverCheck: "ok" as "ok" | "unauthorized" | "unreachable",
+    serverCheck: "ok" as "ok" | "unauthorized" | "unreachable" | "timeout" | "not_found" | "rate_limited" | "failing",
     soundFeedback: true,
     startSound: "beep",
     stopSound: "beep",

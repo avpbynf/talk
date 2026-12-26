@@ -1,4 +1,4 @@
-import type { ServerStatus } from "@/lib/server";
+import { isServerTrouble, type ServerStatus } from "@/lib/server";
 
 type Tone = "warn" | "bad";
 
@@ -14,7 +14,7 @@ export interface EngineState {
 
 export interface EngineStatusKey {
   /** A key under sidebar.status. */
-  key: "tokenRefused" | "serverUnreachable" | "fallingBack" | "noFallbackModel" | "loadingModel" | "noModel";
+  key: "tokenRefused" | "serverUnreachable" | "serverFailing" | "fallingBack" | "noFallbackModel" | "loadingModel" | "noModel";
   tone: Tone;
   busy?: boolean;
 }
@@ -31,11 +31,11 @@ export function engineStatus(state: EngineState): EngineStatusKey | null {
 
   if (serverMode) {
     if (serverStatus === "unauthorized") return { key: "tokenRefused", tone: "bad" };
-    if (serverStatus === "offline") {
-      if (!serverFallback) return { key: "serverUnreachable", tone: "bad" };
-      // Unreachable stays the headline even when nothing is there to fall back on
-      if (!currentModel) return { key: "serverUnreachable", tone: "bad" };
-      return { key: "fallingBack", tone: "warn" };
+    if (isServerTrouble(serverStatus)) {
+      if (serverFallback && currentModel) return { key: "fallingBack", tone: "warn" };
+      // The server stays the headline even when nothing is there to fall back on
+      const silent = serverStatus === "offline" || serverStatus === "timeout";
+      return { key: silent ? "serverUnreachable" : "serverFailing", tone: "bad" };
     }
     if (!serverFallback) return null;
     if (isLoading) return { key: "loadingModel", tone: "warn", busy: true };

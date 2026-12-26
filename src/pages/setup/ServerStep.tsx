@@ -7,7 +7,7 @@ import { Combobox } from "@/components/ui/combobox";
 import { providerOf } from "@/lib/providers";
 import { useServerSuggestions } from "@/lib/use-server-suggestions";
 import { useModelSuggestions } from "@/lib/use-model-suggestions";
-import type { ServerStatus } from "@/lib/server";
+import { isServerTrouble, type ServerStatus } from "@/lib/server";
 import { cn } from "@/lib/utils";
 import { Card } from "./Card";
 import { isServerUrl } from "./serverUrl";
@@ -34,6 +34,10 @@ const STATUS_LOOK = {
   online: { icon: Wifi, tone: "ok" },
   unauthorized: { icon: AlertCircle, tone: "warn" },
   offline: { icon: WifiOff, tone: "bad" },
+  timeout: { icon: WifiOff, tone: "bad" },
+  not_found: { icon: AlertCircle, tone: "bad" },
+  rate_limited: { icon: AlertCircle, tone: "bad" },
+  failing: { icon: AlertCircle, tone: "bad" },
 } as const;
 
 const FIELD = "h-[42px] w-full px-3.5 text-sm";
@@ -54,7 +58,7 @@ export function ServerStep({
   const tokenId = useId();
   const modelId = useId();
   const look = STATUS_LOOK[status];
-  const canRetry = status === "offline" || status === "unauthorized";
+  const canRetry = isServerTrouble(status) || status === "unauthorized";
   const { groups } = useServerSuggestions();
   const provider = providerOf(url);
   const models = useModelSuggestions(url, testedUrl, status, model);
@@ -78,7 +82,7 @@ export function ServerStep({
           placeholder={t("setup.server.placeholder")}
           className={cn(
             FIELD,
-            status === "offline" && "border-[color-mix(in_oklch,var(--color-destructive)_70%,var(--color-input))]",
+            isServerTrouble(status) && "border-[color-mix(in_oklch,var(--color-destructive)_70%,var(--color-input))]",
             status === "online" && "border-[color-mix(in_oklch,var(--color-success)_60%,var(--color-input))]",
           )}
         />

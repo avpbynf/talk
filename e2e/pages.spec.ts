@@ -299,7 +299,16 @@ test.describe("engine page", () => {
   test("says so when the server does not answer", async ({ app, page }) => {
     await app.open({ state: { serverCheck: "unreachable", settings: { transcription_mode: "server" } } });
     await app.go(engine);
-    await expect(page.getByText("Unreachable")).toBeVisible();
+    await expect(page.getByText("No connection to the server")).toBeVisible();
+  });
+
+  test("says why when the server is too slow or limits the requests", async ({ app, page }) => {
+    await app.open({ state: { serverCheck: "timeout", settings: { transcription_mode: "server" } } });
+    await app.go(engine);
+    await expect(page.getByText("No answer in time")).toBeVisible();
+    await app.open({ state: { serverCheck: "rate_limited", settings: { transcription_mode: "server" } } });
+    await app.go(engine);
+    await expect(page.getByText("Server reached, too many requests for now")).toBeVisible();
   });
 
   test("says so when the server refuses the token", async ({ app, page }) => {
