@@ -12,6 +12,11 @@ on:
 permissions:
   contents: write
 
+env:
+  # Pinned: whisper.cpp compiles its shaders with the SDK's glslc. The one in 1.4.370.0 left the
+  # `set_rows_*_rte` shaders out and the Windows link failed. Move it with a manual run.
+  VULKAN_SDK_VERSION: 1.4.363.0
+
 jobs:
   windows:
     runs-on: windows-latest
@@ -91,7 +96,7 @@ jobs:
         shell: pwsh
         run: |
           $installer = Join-Path $env:RUNNER_TEMP "vulkan_sdk.exe"
-          Invoke-WebRequest -Uri "https://sdk.lunarg.com/sdk/download/latest/windows/vulkan_sdk.exe" -OutFile $installer
+          Invoke-WebRequest -Uri "https://sdk.lunarg.com/sdk/download/$env:VULKAN_SDK_VERSION/windows/vulkan_sdk.exe" -OutFile $installer
           & $installer --root C:\VulkanSDK --accept-licenses --default-answer --confirm-command install
           if (-not (Test-Path "C:\VulkanSDK\Include\vulkan\vulkan.h")) {
             throw "the Vulkan SDK did not land in C:\VulkanSDK"
@@ -191,7 +196,7 @@ jobs:
       - name: Install the Vulkan SDK
         run: |
           mkdir -p "$HOME/vulkan"
-          curl -fsSL https://sdk.lunarg.com/sdk/download/latest/linux/vulkan_sdk.tar.xz \
+          curl -fsSL "https://sdk.lunarg.com/sdk/download/$VULKAN_SDK_VERSION/linux/vulkan_sdk.tar.xz" \
             | tar -xJ -C "$HOME/vulkan"
           setup="$(find "$HOME/vulkan" -maxdepth 4 -name setup-env.sh | sort -V | tail -n 1)"
           test -n "$setup"
