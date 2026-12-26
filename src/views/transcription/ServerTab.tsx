@@ -35,6 +35,10 @@ const STATUS_TONE: Record<ServerStatus, string> = {
   online: "text-[var(--color-success)]",
   unauthorized: "text-[var(--color-destructive)]",
   offline: "text-[var(--color-destructive)]",
+  timeout: "text-[var(--color-destructive)]",
+  not_found: "text-[var(--color-destructive)]",
+  rate_limited: "text-[var(--color-destructive)]",
+  failing: "text-[var(--color-destructive)]",
   unknown: "text-muted-foreground",
 };
 
@@ -44,6 +48,10 @@ function statusText(serverStatus: ServerStatus, t: TFunction) {
     case "online": return t("transcription.server.status.connected");
     case "unauthorized": return t("transcription.server.status.unauthorized");
     case "offline": return t("transcription.server.status.unavailable");
+    case "timeout": return t("transcription.server.status.timeout");
+    case "not_found": return t("transcription.server.status.notFound");
+    case "rate_limited": return t("transcription.server.status.rateLimited");
+    case "failing": return t("transcription.server.status.failing");
     default: return t("transcription.server.status.notTested");
   }
 }

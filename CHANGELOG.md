@@ -5,6 +5,24 @@ All notable changes to this project are documented in this file.
 Based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Features
+
+- (server) The connection status says why a server cannot be used
+
+"Unreachable" stood for everything. The status now tells a connection that fails from a server that
+is too slow to answer, an address with no transcription behind it, a limit on the requests and a
+server that answers with an error.
+
+### Fixes
+
+- (server) A server that is slow to answer the check no longer shows as unreachable
+
+A working provider that took more than 3 seconds to list its models, as Mistral can, showed as
+unreachable. The check now waits up to 10 seconds for the answer. A server that does not accept the
+connection is still given up on after 3 seconds.
+
 ## [0.13.0] - 2026-10-27
 
 ### Features

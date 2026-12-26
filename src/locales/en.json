@@ -40,6 +40,7 @@
       "noModel": "No model",
       "loadingModel": "Loading model",
       "serverUnreachable": "Server unreachable",
+      "serverFailing": "Server failing",
       "tokenRefused": "Token refused",
       "fallingBack": "Local fallback",
       "noFallbackModel": "No fallback model",
@@ -305,7 +306,11 @@
       "status": {
         "checking": "Checking...",
         "connected": "Connected",
-        "unavailable": "Unreachable",
+        "unavailable": "No connection to the server",
+        "timeout": "No answer in time",
+        "notFound": "Server reached, no transcription at this address",
+        "rateLimited": "Server reached, too many requests for now",
+        "failing": "Server reached, but it answers with an error",
         "notTested": "Not tested",
         "unauthorized": "Server reached, key or token refused"
       },
@@ -831,7 +836,11 @@
       "status": {
         "checking": "Checking...",
         "online": "Server connected",
-        "offline": "Server unreachable",
+        "offline": "No connection to the server",
+        "timeout": "No answer in time",
+        "not_found": "Server reached, no transcription at this address",
+        "rate_limited": "Server reached, too many requests for now",
+        "failing": "Server reached, but it answers with an error",
         "unauthorized": "Server reached, token refused",
         "unknown": "Not checked yet"
       },

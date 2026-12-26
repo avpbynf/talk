@@ -130,7 +130,7 @@ test.describe("caption strip", () => {
 });
 
 test.describe("engine status pill", () => {
-  const PILLS = ["No model", "No fallback model", "Loading model", "Server unreachable", "Token refused", "Local fallback", "Sync failed", "Update ready"];
+  const PILLS = ["No model", "No fallback model", "Loading model", "Server unreachable", "Server failing", "Token refused", "Local fallback", "Sync failed", "Update ready"];
 
   async function shown(app: App) {
     const found: string[] = [];
